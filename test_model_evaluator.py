@@ -3,6 +3,8 @@ import tempfile
 import os
 from unittest.mock import Mock, patch, MagicMock
 from typing import Dict, List, Any
+from lambda_function import lambda_handler
+from metrics import METRIC_CLASSES
 
 from url_classifier import URLClassifier, URLType
 from resource_handlers import ModelHandler, DatasetHandler, CodeHandler
@@ -197,6 +199,13 @@ class TestMetrics(unittest.TestCase):
         self.assertEqual(score, 0.0)
         self.assertIsInstance(latency, int)
 
+    def test_metric_returns_valid_score(metric_name):
+        """Test 18: Metric calculation with valid score"""
+        metric_class = METRIC_CLASSES[metric_name]()
+        score, latency = metric_class.calculate({URLType.MODEL: []})
+        assert isinstance(score, (float, dict))
+        assert isinstance(latency, int)
+
 
 class TestModelEvaluator(unittest.TestCase):
     """Test main model evaluator functionality"""
@@ -301,6 +310,12 @@ class TestModelEvaluator(unittest.TestCase):
         finally:
             if os.path.exists(temp_log_file):
                 os.unlink(temp_log_file)
+                
+    def test_lambda_integration():
+        event = {"body": '{"urls": ["https://github.com/google-research/bert"]}'}
+        response = lambda_handler(event, None)
+        assert response["statusCode"] == 200
+
 
 
 if __name__ == '__main__':
